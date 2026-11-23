@@ -1,4 +1,7 @@
 # karate-labs-docker
+
+ [![Descargas de Docker](https://img.shields.io/docker/pulls/sinfallas/karatelabs?style=flat&logo=docker&color=blue)](https://hub.docker.com/r/sinfallas/karatelabs)
+ 
 Karate Labs Docker image optimized for CI/CD pipelines (Ephemeral Job).
 
 This container is designed to execute Karate API tests automatically upon startup and exit immediately, returning a success (0) or failure (1) exit code. It is pre-warmed with Maven dependencies for instant execution.
