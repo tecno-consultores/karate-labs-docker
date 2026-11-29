@@ -9,7 +9,7 @@ SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 ENV LANG=en_US.UTF-8 \
     LC_ALL=en_US.UTF-8 \
     DEBIAN_FRONTEND=noninteractive \
-    HOME=/home/appuser \
+    HOME=/tmp \
     MAVEN_HOME=/opt/maven
 
 WORKDIR /app
@@ -62,9 +62,10 @@ build=root.find(q('build')); plugins=build.find(q('plugins')); \
 [ET.SubElement(ET.SubElement(ET.SubElement(plugins,q('plugin')),q('groupId')).__setattr__('text','org.apache.maven.plugins') or plugins[-1], q('artifactId')).__setattr__('text', art) or ET.SubElement(plugins[-1], q('version')).__setattr__('text', ver) for art,ver in [('maven-clean-plugin','3.5.0'),('maven-resources-plugin','3.3.1')]]; \
 [ [ET.SubElement(pdeps,q('dependency')).__setattr__('text',None) or [ET.SubElement(pdeps[-1],q('groupId')).__setattr__('text',g), ET.SubElement(pdeps[-1],q('artifactId')).__setattr__('text',a), ET.SubElement(pdeps[-1],q('version')).__setattr__('text',v)] for g,a,v in [('commons-io','commons-io','2.22.0'),('org.codehaus.plexus','plexus-utils','4.1.0')]] for pl in plugins.findall(q('plugin')) if (pdeps:=ET.SubElement(pl,q('dependencies'))) is not None ]; \
 tree.write(p, encoding='UTF-8', xml_declaration=True)" \
-    && /opt/maven/bin/mvn -B -ntp -Dmaven.repo.local=/opt/m2/repository test-compile surefire:test clean \
-    && rm -rf /app/target /root/.m2 /tmp/* \
-    && find /opt/m2/repository -type d \( -path '*/commons-io/commons-io/2.11.*' -o -path '*/org/codehaus/plexus/plexus-utils/3.*' -o -path '*/org/codehaus/plexus/plexus-utils/4.0.1' -o -path '*/org/codehaus/plexus/plexus-utils/4.0.2' \) -exec rm -rf {} + \
+    && /opt/maven/bin/mvn -B -ntp -Dmaven.repo.local=/opt/m2/repository clean test \
+    && find /opt/m2/repository -type f -name '*.jar' \( -path '*/commons-io/commons-io/2.11.*' -o -path '*/org/codehaus/plexus/plexus-utils/3.*' -o -path '*/org/codehaus/plexus/plexus-utils/4.0.1' -o -path '*/org/codehaus/plexus/plexus-utils/4.0.2' \) -delete \
+    && /opt/maven/bin/mvn -B -o -ntp -Dmaven.repo.local=/opt/m2/repository clean test \
+    && rm -rf /app/target /root/.m2 /home/appuser/.m2 /tmp/* \
     && printf '%s\n' \
         '#!/usr/bin/env sh' \
         'set -eu' \
@@ -90,6 +91,7 @@ tree.write(p, encoding='UTF-8', xml_declaration=True)" \
         'if [ "$HAS_BATCH" -eq 0 ] && [ ! -t 0 ]; then' \
         '  EXTRA_ARGS="${EXTRA_ARGS} -B"' \
         'fi' \
+        'export MAVEN_OPTS="${MAVEN_OPTS:-} -Duser.home=${HOME:-/tmp}"' \
         '# shellcheck disable=SC2086' \
         'exec /opt/maven/bin/mvn $EXTRA_ARGS "$@"' \
         > /usr/local/bin/mvn \
