@@ -1,9 +1,18 @@
 services:
   karatelabs:
     image: sinfallas/karatelabs:latest
-    container_name: karatelabs
-    restart: never
-    pull_policy: always
+    restart: "no"
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev
+      - /app/target:rw,nosuid,nodev
+    environment:
+      HOME: /tmp
+      TZ: ${TZ:-UTC}
     volumes:
-      - ./test:/app/src/test/java/examples/test
+      - ./test:/app/src/test/java/examples/test:ro
       - ./reports:/app/target/karate-reports

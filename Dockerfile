@@ -1,4 +1,4 @@
-# SPDX-License-Identifier: MIT
+# SPDX-License-Identifier: GPL-2.0-only
 # Copyright (C) 2026 Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)
 # Imagen Base Oficial QA 11X para Karate Labs BDD (Ephemeral No-Root Runner)
 
@@ -100,13 +100,18 @@ tree.write(p, encoding='UTF-8', xml_declaration=True)" \
     && chown -R 10001:10001 /app /home/appuser \
     && chmod 1777 /app
 
-ARG BUILD_DATE
+ARG BUILD_DATE=""
+ARG KARATE_IMAGE_VERSION="2.1.4"
 LABEL org.opencontainers.image.authors="Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)" \
       org.opencontainers.image.title="sinfallas/karatelabs" \
-      org.opencontainers.image.description="Karate Labs BDD ephemeral non-root QA 11X v2 runner with pre-warmed Maven cache" \
-      org.opencontainers.image.source="https://hub.docker.com/r/sinfallas/karatelabs" \
+      org.opencontainers.image.description="Karate Labs BDD ephemeral non-root QA 11X v2 runner (OpenJDK 26 + Karate 1.5.2 + pre-warmed Maven cache)" \
+      org.opencontainers.image.source="https://github.com/tecno-consultores/karate-labs-docker" \
+      org.opencontainers.image.url="https://hub.docker.com/r/sinfallas/karatelabs" \
       org.opencontainers.image.licenses="GPL-2.0-only" \
+      org.opencontainers.image.version="${KARATE_IMAGE_VERSION}" \
       org.opencontainers.image.created="${BUILD_DATE}"
 
 USER 10001:10001
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+  CMD java -version >/dev/null 2>&1 && /opt/maven/bin/mvn -v >/dev/null || exit 1
 CMD ["mvn", "-B", "clean", "test"]
