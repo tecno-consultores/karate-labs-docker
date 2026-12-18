@@ -2,46 +2,48 @@
 # Copyright (C) 2026 Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)
 # Imagen Base Oficial QA 11X para Karate Labs BDD (Ephemeral No-Root Runner)
 
-FROM ubuntu:26.04
+FROM --platform=$BUILDPLATFORM ubuntu:26.04 AS builder
 
-SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 
-ENV LANG=en_US.UTF-8 \
-    LC_ALL=en_US.UTF-8 \
-    DEBIAN_FRONTEND=noninteractive \
-    HOME=/tmp \
+ARG MAVEN_VERSION="3.9.16"
+ARG MAVEN_SHA512="831a8591fe20c8243b1dbe7d71e3244f31d1665b0804b2e825e38cbbe5ce0cafb8338851f90780735568773e0a6cd07bbec107cda0b896b008b861075358b6f6"
+ARG GUAVA_VERSION="33.8.0-jre"
+ARG GUAVA_SHA256="97b79ec3f2c0a6313a0c2df51ce1abdf8907e6531803467b81efcaaf99b35161"
+ARG KARATE_TEMPLATE_SHA="8ea33694bf44f2d50cda87e0a290126901a2ad99"
+
+ENV DEBIAN_FRONTEND=noninteractive \
     MAVEN_HOME=/opt/maven
 
-WORKDIR /app
-
 RUN apt-get update -qq \
-    && apt-get -y upgrade \
-    && apt-get -y dist-upgrade \
     && apt-get -y install --no-install-recommends --no-install-suggests \
-        ca-certificates curl wget git zip unzip nano locales tzdata python3 openjdk-26-jdk-headless \
-    && locale-gen en_US.UTF-8 \
-    && update-locale LANG=en_US.UTF-8 \
-    && apt-get clean \
-    && apt-get -y autoremove --purge \
-    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /tmp/*
+        ca-certificates curl git python3 openjdk-26-jdk-headless \
+    && rm -rf /var/lib/apt/lists/*
 
-RUN MVN_VER="$(curl -fsSL https://repo1.maven.org/maven2/org/apache/maven/apache-maven/maven-metadata.xml | grep -o '<release>[^<]*</release>' | head -n1 | sed 's/<[^>]*>//g')" \
-    && mkdir -p /opt/maven /opt/m2/repository \
-    && curl -fsSL "https://repo1.maven.org/maven2/org/apache/maven/apache-maven/${MVN_VER}/apache-maven-${MVN_VER}-bin.tar.gz" \
-       | tar -xz --strip-components=1 -C /opt/maven \
+RUN mkdir -p /opt/maven /opt/m2/repository /tmp/dl \
+    && curl -fsSL "https://downloads.apache.org/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz" \
+       -o /tmp/dl/maven.tar.gz \
+    && printf '%s  %s\n' "${MAVEN_SHA512}" "/tmp/dl/maven.tar.gz" | sha512sum -c - \
+    && tar -xzf /tmp/dl/maven.tar.gz --strip-components=1 -C /opt/maven \
     && rm -f /opt/maven/lib/guava-*.jar \
-    && curl -fsSL "https://repo1.maven.org/maven2/com/google/guava/guava/33.8.0-jre/guava-33.8.0-jre.jar" \
-       -o /opt/maven/lib/guava-33.8.0-jre.jar \
+    && curl -fsSL "https://repo1.maven.org/maven2/com/google/guava/guava/${GUAVA_VERSION}/guava-${GUAVA_VERSION}.jar" \
+       -o "/opt/maven/lib/guava-${GUAVA_VERSION}.jar" \
+    && printf '%s  %s\n' "${GUAVA_SHA256}" "/opt/maven/lib/guava-${GUAVA_VERSION}.jar" | sha256sum -c - \
     && printf '%s\n' \
         '<settings xmlns="http://maven.apache.org/SETTINGS/1.0.0"' \
         '          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"' \
         '          xsi:schemaLocation="http://maven.apache.org/SETTINGS/1.0.0 https://maven.apache.org/xsd/settings-1.0.0.xsd">' \
         '</settings>' \
-        > /opt/maven/conf/settings.xml
+        > /opt/maven/conf/settings.xml \
+    && rm -rf /tmp/dl
 
-RUN groupadd -g 10001 appgroup \
-    && useradd -u 10001 -g appgroup -m -d /home/appuser -s /usr/sbin/nologin appuser \
-    && git clone --depth 1 https://github.com/karatelabs/karate-template.git /app \
+WORKDIR /app
+
+RUN git init /app \
+    && git -C /app remote add origin https://github.com/karatelabs/karate-template.git \
+    && git -C /app fetch --depth 1 origin "${KARATE_TEMPLATE_SHA}" \
+    && git -C /app checkout --detach FETCH_HEAD \
+    && [[ "$(git -C /app rev-parse HEAD)" == "${KARATE_TEMPLATE_SHA}" ]] \
     && rm -rf /app/.git /app/src/test/java/examples/users \
     && mkdir -p /app/src/test/java/examples/test \
     && python3 -c "import xml.etree.ElementTree as ET; \
@@ -65,7 +67,36 @@ tree.write(p, encoding='UTF-8', xml_declaration=True)" \
     && /opt/maven/bin/mvn -B -ntp -Dmaven.repo.local=/opt/m2/repository clean test \
     && find /opt/m2/repository -type f -name '*.jar' \( -path '*/commons-io/commons-io/2.11.*' -o -path '*/org/codehaus/plexus/plexus-utils/3.*' -o -path '*/org/codehaus/plexus/plexus-utils/4.0.1' -o -path '*/org/codehaus/plexus/plexus-utils/4.0.2' \) -delete \
     && /opt/maven/bin/mvn -B -o -ntp -Dmaven.repo.local=/opt/m2/repository clean test \
-    && rm -rf /app/target /root/.m2 /home/appuser/.m2 /tmp/* \
+    && rm -rf /app/target /root/.m2 /tmp/*
+
+FROM ubuntu:26.04
+
+SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
+
+ENV LANG=en_US.UTF-8 \
+    LC_ALL=en_US.UTF-8 \
+    DEBIAN_FRONTEND=noninteractive \
+    HOME=/tmp \
+    MAVEN_HOME=/opt/maven
+
+WORKDIR /app
+
+RUN apt-get update -qq \
+    && apt-get -y dist-upgrade \
+    && apt-get -y install --no-install-recommends --no-install-suggests \
+        ca-certificates curl wget git zip unzip nano locales tzdata openjdk-26-jdk-headless \
+    && locale-gen en_US.UTF-8 \
+    && update-locale LANG=en_US.UTF-8 \
+    && apt-get clean \
+    && apt-get -y autoremove --purge \
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /tmp/*
+
+COPY --from=builder /opt/maven /opt/maven
+COPY --from=builder /opt/m2 /opt/m2
+COPY --from=builder /app /app
+
+RUN groupadd -g 10001 appgroup \
+    && useradd -u 10001 -g appgroup -m -d /home/appuser -s /usr/sbin/nologin appuser \
     && printf '%s\n' \
         '#!/usr/bin/env sh' \
         'set -eu' \
@@ -98,13 +129,14 @@ tree.write(p, encoding='UTF-8', xml_declaration=True)" \
     && chmod 0755 /usr/local/bin/mvn \
     && chmod -R a+rX /opt/m2 /opt/maven /app/pom.xml /app/src \
     && chown -R 10001:10001 /app /home/appuser \
-    && chmod 1777 /app
+    && chmod 1777 /app \
+    && rm -rf /tmp/*
 
 ARG BUILD_DATE=""
 ARG KARATE_IMAGE_VERSION="2.1.4"
 LABEL org.opencontainers.image.authors="Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)" \
       org.opencontainers.image.title="sinfallas/karatelabs" \
-      org.opencontainers.image.description="Karate Labs BDD ephemeral non-root QA 11X v2 runner (OpenJDK 26 + Karate 1.5.2 + pre-warmed Maven cache)" \
+      org.opencontainers.image.description="Karate Labs BDD ephemeral non-root QA 11X v2 runner (OpenJDK 26 + Maven 3.9.16 + Karate 1.5.2 + pre-warmed Maven cache)" \
       org.opencontainers.image.source="https://github.com/tecno-consultores/karate-labs-docker" \
       org.opencontainers.image.url="https://hub.docker.com/r/sinfallas/karatelabs" \
       org.opencontainers.image.licenses="GPL-2.0-only" \

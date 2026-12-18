@@ -13,7 +13,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 cd "$SCRIPT_DIR"
 
 readonly IMAGE_NAME="sinfallas/karatelabs"
-readonly VERSION="${VERSION:-2.1.4}"
+readonly VERSION="${VERSION:-2.1.5}"
 readonly BUILDER_NAME="${BUILDER_NAME:-container-builder}"
 readonly PLATFORMS="${PLATFORMS:-linux/arm64,linux/amd64}"
 readonly BAKE_FILE="${SCRIPT_DIR}/docker-bake.hcl"

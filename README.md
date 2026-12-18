@@ -18,9 +18,9 @@
 
 ## 3. Preinstalled Toolchain and Dependencies
 
-* **Java & Build:** `openjdk-26-jdk-headless`, Apache Maven (`/opt/maven`) with hardened `guava` (`33.8.0-jre`) and non-root `/usr/local/bin/mvn` wrapper.
-* **Karate Template & Offline Cache:** Karate `1.5.2` (`maven-surefire-plugin 3.5.3`, `maven-compiler-plugin 3.14.0`, updated Jackson/Netty/Micrometer/Commons-IO/Thymeleaf BOMs) pre-seeded into `/opt/m2/repository`.
-* **System Utilities:** `ca-certificates`, `curl`, `wget`, `git`, `zip`, `unzip`, `nano`, `locales`, `tzdata`, `python3`.
+* **Java & Build:** `openjdk-26-jdk-headless`, SHA-512 verified Apache Maven `3.9.16` (`/opt/maven`) with SHA-256 verified `guava` (`33.8.0-jre`) and non-root `/usr/local/bin/mvn` wrapper.
+* **Karate Template & Offline Cache:** Commit-pinned `karate-template` (`8ea33694bf44f2d50cda87e0a290126901a2ad99`) + Karate `1.5.2` (`maven-surefire-plugin 3.5.3`, `maven-compiler-plugin 3.14.0`, updated Jackson/Netty/Micrometer/Commons-IO/Thymeleaf BOMs) pre-seeded into `/opt/m2/repository` in a multi-stage builder.
+* **System Utilities:** `ca-certificates`, `curl`, `wget`, `git`, `zip`, `unzip`, `nano`, `locales`, `tzdata` (build-only `python3` excluded from final runtime stage).
 
 ## 4. Environment Variables, Permissions, and HEALTHCHECK
 
