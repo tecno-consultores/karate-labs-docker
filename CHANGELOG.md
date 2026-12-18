@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased] - 2026-12-18
 
 ### Changed
-- Converted `Dockerfile` to a multi-stage build (`$BUILDPLATFORM` builder → clean `ubuntu:26.04` runtime), removing build-only `python3` from the final image.
+- Converted `Dockerfile` to a multi-stage build (`ubuntu:26.04` target-arch builder → clean `ubuntu:26.04` runtime), removing build-only `python3` from the final image while preserving arch-specific native Maven artifacts (`amd64` / `arm64`).
 - Restored executable mode (`+x`) on `build.sh` and updated `README.md`.
 - Migrated legacy `changelog` to Keep a Changelog format (`CHANGELOG.md`).
 

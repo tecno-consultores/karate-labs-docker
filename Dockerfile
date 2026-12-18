@@ -2,7 +2,7 @@
 # Copyright (C) 2026 Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)
 # Imagen Base Oficial QA 11X para Karate Labs BDD (Ephemeral No-Root Runner)
 
-FROM --platform=$BUILDPLATFORM ubuntu:26.04 AS builder
+FROM ubuntu:26.04 AS builder
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 
