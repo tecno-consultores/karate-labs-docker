@@ -89,7 +89,7 @@ RUN apt-get update -qq \
     && update-locale LANG=en_US.UTF-8 \
     && apt-get clean \
     && apt-get -y autoremove --purge \
-    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* /tmp/*
+    && rm -rf /usr/bin/pebble /var/lib/pebble /var/lib/apt/lists/* /var/cache/apt/archives/* /tmp/*
 
 COPY --from=builder /opt/maven /opt/maven
 COPY --from=builder /opt/m2 /opt/m2

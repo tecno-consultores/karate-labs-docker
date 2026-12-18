@@ -11,6 +11,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Restored executable mode (`+x`) on `build.sh` and updated `README.md`.
 - Migrated legacy `changelog` to Keep a Changelog format (`CHANGELOG.md`).
 
+### Security
+- Pruned unused Canonical `/usr/bin/pebble` binary embedded in `ubuntu:26.04` (compiled with Go `1.27.3`) to resolve 6 `HIGH` Go stdlib CVEs (`CVE-2026-97044`, `CVE-2026-97047`, `CVE-2026-97048`, `CVE-2026-97049`, `CVE-2026-97050`, `CVE-2026-97053`).
+
 ### Fixed
 - Pinned Apache Maven `3.9.16` (SHA-512 verified) instead of unverified `maven-metadata.xml` `<release>` (which resolved to prerelease `4.0.0-rc-7`), verified Guava `33.8.0-jre` by SHA-256, and pinned `karatelabs/karate-template` to commit `8ea33694bf44f2d50cda87e0a290126901a2ad99`.
 
