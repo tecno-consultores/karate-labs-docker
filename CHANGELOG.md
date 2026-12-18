@@ -1,0 +1,33 @@
+# Changelog
+
+All notable changes to `sinfallas/karatelabs` are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased] - 2026-12-18
+
+### Changed
+- Converted `Dockerfile` to a multi-stage build (`$BUILDPLATFORM` builder → clean `ubuntu:26.04` runtime), removing build-only `python3` from the final image.
+- Restored executable mode (`+x`) on `build.sh` and updated `README.md`.
+- Migrated legacy `changelog` to Keep a Changelog format (`CHANGELOG.md`).
+
+### Fixed
+- Pinned Apache Maven `3.9.16` (SHA-512 verified) instead of unverified `maven-metadata.xml` `<release>` (which resolved to prerelease `4.0.0-rc-7`), verified Guava `33.8.0-jre` by SHA-256, and pinned `karatelabs/karate-template` to commit `8ea33694bf44f2d50cda87e0a290126901a2ad99`.
+
+## [2.1.4] - 2026-12-02
+
+### Added
+- Added offline `example/` Karate BDD suite (positive + negative `.feature`), `docker-bake.hcl`, Trivy `0.76.2` gate, and updated `README.md`.
+
+### Fixed
+- Fixed `docker-compose.yml` restart policy (`restart: "no"`) and aligned SPDX license metadata to `GPL-2.0-only`.
+
+## [2026-11-13]
+
+### Security
+- Hardened image as non-root (`10001:10001`) with pre-warmed offline `/opt/m2/repository` Maven cache and updated BOM overrides for QA-11X v2.
+
+## [2024-09-26]
+
+### Added
+- Initial release of `sinfallas/karatelabs`.
