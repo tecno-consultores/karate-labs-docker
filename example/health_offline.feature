@@ -1,7 +1,7 @@
 Feature: Offline Karate BDD Smoke (JSON Schema, Java Interop, and Embedded Loopback HTTP)
 
   Scenario: Validate JSON schema matching and Java runtime interop offline
-    * def payload = { service: 'qa-11x', version: '2.1.4', active: true, tags: ['bdd', 'offline'] }
+    * def payload = { service: 'qa-11x', version: '2.1.6', active: true, tags: ['bdd', 'offline'] }
     * match payload == { service: '#string', version: '#regex [0-9]+\\.[0-9]+\\.[0-9]+', active: '#boolean', tags: '#[2] #string' }
     * def javaVersion = java.lang.System.getProperty('java.version')
     * assert javaVersion != null && javaVersion.length() > 0

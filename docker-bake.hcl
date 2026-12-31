@@ -3,7 +3,7 @@ variable "IMAGE_NAME" {
 }
 
 variable "VERSION" {
-  default = "2.1.4"
+  default = "2.1.6"
 }
 
 variable "BUILD_DATE" {

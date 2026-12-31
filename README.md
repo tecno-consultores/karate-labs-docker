@@ -14,7 +14,7 @@
 
 | Tag | Runtime / Base OS | Architectures | Notes / Channel |
 | :--- | :--- | :--- | :--- |
-| `latest`, `2.1.4` | Ubuntu `26.04` LTS + OpenJDK `26` + Karate `1.5.2` | `linux/amd64`, `linux/arm64` | Pre-warmed Maven offline BDD runner |
+| `latest`, `2.1.6` | Ubuntu `26.04` LTS + OpenJDK `26` + Karate `1.5.2` | `linux/amd64`, `linux/arm64` | Pre-warmed Maven offline BDD runner |
 
 ## 3. Preinstalled Toolchain and Dependencies
 
@@ -74,14 +74,14 @@ services:
 
 ## 6. Local Build, Validation (`example/`), and Trivy Audit
 
-The repository uses `docker-bake.hcl` (`validate` + `release`, publishing `:2.1.4` and `:latest` in a single multi-tag build) and an offline `example/` suite (JSON schema matching, embedded loopback HTTP mock, and negative failing contract):
+The repository uses `docker-bake.hcl` (`validate` + `release`, publishing `:2.1.6` and `:latest` in a single multi-tag build) and an offline `example/` suite (JSON schema matching, embedded loopback HTTP mock, and negative failing contract):
 
 ```bash
 # Inspect resolved Bake targets and audit Dockerfile/Compose IaC
 ./build.sh --print
 ./build.sh --check
 
-# Build locally, run offline positive + negative .feature checks + Trivy, tag :2.1.4 and :latest
+# Build locally, run offline positive + negative .feature checks + Trivy, tag :2.1.6 and :latest
 ./build.sh --local
 
 # Validate without overwriting local tags

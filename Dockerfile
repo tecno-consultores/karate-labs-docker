@@ -2,14 +2,19 @@
 # Copyright (C) 2026 Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)
 # Imagen Base Oficial QA 11X para Karate Labs BDD (Ephemeral No-Root Runner)
 
-FROM ubuntu:26.04 AS builder
+FROM --platform=$BUILDPLATFORM ubuntu:26.04 AS builder
 
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
+
+ARG TARGETARCH
 
 ARG MAVEN_VERSION="3.9.16"
 ARG MAVEN_SHA512="831a8591fe20c8243b1dbe7d71e3244f31d1665b0804b2e825e38cbbe5ce0cafb8338851f90780735568773e0a6cd07bbec107cda0b896b008b861075358b6f6"
 ARG GUAVA_VERSION="33.8.0-jre"
 ARG GUAVA_SHA256="97b79ec3f2c0a6313a0c2df51ce1abdf8907e6531803467b81efcaaf99b35161"
+ARG BROTLI4J_VERSION="1.24.0"
+ARG BROTLI4J_ARM64_JAR_SHA256="25a03e939aba702375563c9248797cc9c76480b91dbd92dfe4a21fc51ce0ffdf"
+ARG BROTLI4J_ARM64_POM_SHA256="90afa5e7f7c1f991ff55e633c9126c67c6509e8a3042e97cda37cb766f56f1b5"
 ARG KARATE_TEMPLATE_SHA="8ea33694bf44f2d50cda87e0a290126901a2ad99"
 
 ENV DEBIAN_FRONTEND=noninteractive \
@@ -56,6 +61,9 @@ add_dep=lambda g,a,v,t=None,sc=None: [ET.SubElement(d,q('groupId')).__setattr__(
 add_dep('com.fasterxml.jackson','jackson-bom','2.23.0','pom','import'); \
 add_dep('io.netty','netty-bom','4.2.20.Final','pom','import'); \
 add_dep('io.micrometer','micrometer-bom','1.17.2','pom','import'); \
+add_dep('com.aayushatharva.brotli4j','brotli4j','1.24.0'); \
+add_dep('com.aayushatharva.brotli4j','native-linux-x86_64','1.24.0'); \
+add_dep('com.aayushatharva.brotli4j','native-linux-aarch64','1.24.0'); \
 add_dep('commons-io','commons-io','2.22.0'); \
 add_dep('org.thymeleaf','thymeleaf','3.1.7.RELEASE'); \
 add_dep('org.codehaus.plexus','plexus-utils','4.1.0'); \
@@ -64,9 +72,26 @@ build=root.find(q('build')); plugins=build.find(q('plugins')); \
 [ET.SubElement(ET.SubElement(ET.SubElement(plugins,q('plugin')),q('groupId')).__setattr__('text','org.apache.maven.plugins') or plugins[-1], q('artifactId')).__setattr__('text', art) or ET.SubElement(plugins[-1], q('version')).__setattr__('text', ver) for art,ver in [('maven-clean-plugin','3.5.0'),('maven-resources-plugin','3.3.1')]]; \
 [ [ET.SubElement(pdeps,q('dependency')).__setattr__('text',None) or [ET.SubElement(pdeps[-1],q('groupId')).__setattr__('text',g), ET.SubElement(pdeps[-1],q('artifactId')).__setattr__('text',a), ET.SubElement(pdeps[-1],q('version')).__setattr__('text',v)] for g,a,v in [('commons-io','commons-io','2.22.0'),('org.codehaus.plexus','plexus-utils','4.1.0')]] for pl in plugins.findall(q('plugin')) if (pdeps:=ET.SubElement(pl,q('dependencies'))) is not None ]; \
 tree.write(p, encoding='UTF-8', xml_declaration=True)" \
-    && /opt/maven/bin/mvn -B -ntp -Dmaven.repo.local=/opt/m2/repository clean test \
-    && find /opt/m2/repository -type f -name '*.jar' \( -path '*/commons-io/commons-io/2.11.*' -o -path '*/org/codehaus/plexus/plexus-utils/3.*' -o -path '*/org/codehaus/plexus/plexus-utils/4.0.1' -o -path '*/org/codehaus/plexus/plexus-utils/4.0.2' \) -delete \
+    && for attempt in 1 2 3; do \
+         /opt/maven/bin/mvn -B -ntp -Dmaven.repo.local=/opt/m2/repository -Dhttp.keepAlive=false clean test && break; \
+         [[ "$attempt" -lt 3 ]] && sleep 5 || exit 1; \
+       done \
+    && if [[ "${TARGETARCH:-amd64}" == "arm64" ]]; then \
+         arm_dir="/opt/m2/repository/com/aayushatharva/brotli4j/native-linux-aarch64/${BROTLI4J_VERSION}"; \
+         mkdir -p "${arm_dir}"; \
+         curl -fsSL "https://repo1.maven.org/maven2/com/aayushatharva/brotli4j/native-linux-aarch64/${BROTLI4J_VERSION}/native-linux-aarch64-${BROTLI4J_VERSION}.jar" \
+           -o "${arm_dir}/native-linux-aarch64-${BROTLI4J_VERSION}.jar"; \
+         printf '%s  %s\n' "${BROTLI4J_ARM64_JAR_SHA256}" "${arm_dir}/native-linux-aarch64-${BROTLI4J_VERSION}.jar" | sha256sum -c -; \
+         curl -fsSL "https://repo1.maven.org/maven2/com/aayushatharva/brotli4j/native-linux-aarch64/${BROTLI4J_VERSION}/native-linux-aarch64-${BROTLI4J_VERSION}.pom" \
+           -o "${arm_dir}/native-linux-aarch64-${BROTLI4J_VERSION}.pom"; \
+         printf '%s  %s\n' "${BROTLI4J_ARM64_POM_SHA256}" "${arm_dir}/native-linux-aarch64-${BROTLI4J_VERSION}.pom" | sha256sum -c -; \
+       fi \
+    && find /opt/m2/repository -type f -name '_remote.repositories' -delete \
+    && find /opt/m2/repository -type f -name '*.jar' \( -path '*/commons-io/commons-io/2.11.*' -o -path '*/org/codehaus/plexus/plexus-utils/3.*' -o -path '*/org/codehaus/plexus/plexus-utils/4.0.1' -o -path '*/org/codehaus/plexus/plexus-utils/4.0.2' -o -path '*/com/aayushatharva/brotli4j/*/1.18.*' \) -delete \
     && /opt/maven/bin/mvn -B -o -ntp -Dmaven.repo.local=/opt/m2/repository clean test \
+    && if [[ "${TARGETARCH:-amd64}" == "arm64" ]]; then \
+         MAVEN_OPTS="-Dos.arch=aarch64" /opt/maven/bin/mvn -B -o -ntp -Dmaven.repo.local=/opt/m2/repository test-compile; \
+       fi \
     && rm -rf /app/target /root/.m2 /tmp/*
 
 FROM ubuntu:26.04
@@ -133,7 +158,7 @@ RUN groupadd -g 10001 appgroup \
     && rm -rf /tmp/*
 
 ARG BUILD_DATE=""
-ARG KARATE_IMAGE_VERSION="2.1.4"
+ARG KARATE_IMAGE_VERSION="2.1.6"
 LABEL org.opencontainers.image.authors="Jesus Palencia <sinfallas@gmail.com> (Creado en Tecno Consultores)" \
       org.opencontainers.image.title="sinfallas/karatelabs" \
       org.opencontainers.image.description="Karate Labs BDD ephemeral non-root QA 11X v2 runner (OpenJDK 26 + Maven 3.9.16 + Karate 1.5.2 + pre-warmed Maven cache)" \

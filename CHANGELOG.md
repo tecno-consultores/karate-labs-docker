@@ -4,7 +4,18 @@ All notable changes to `sinfallas/karatelabs` are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] - 2026-12-18
+## [2.1.6] - 2026-12-31
+
+### Security
+- Added Maven `dependencyManagement` overrides pinning `com.aayushatharva.brotli4j:brotli4j`, `native-linux-x86_64`, and `native-linux-aarch64` to `1.24.0` (and pruning stale `1.18.*` JARs) to resolve `CRITICAL` `GHSA-x524-jrqf-vwq6`.
+- Rebuilt multi-architecture image on refreshed Ubuntu `26.04` security packages (`0 HIGH/CRITICAL` CVEs).
+
+### Changed
+- Unified image version metadata to `2.1.6` across `Dockerfile`, `docker-bake.hcl`, `build.sh`, `README.md`, `DOCKERHUB.md`, and `example/health_offline.feature` (resolving prior `2.1.4` vs `2.1.5` drift).
+- Restored `$BUILDPLATFORM` native Maven warmup in `Dockerfile` with explicit `arm64` `brotli4j:native-linux-aarch64:1.24.0` prefetch and bounded TLS retries to avoid slow/flaky QEMU Maven downloads.
+- Added standalone Docker Hub overview (`DOCKERHUB.md`).
+
+## [2.1.5] - 2026-12-18
 
 ### Changed
 - Converted `Dockerfile` to a multi-stage build (`ubuntu:26.04` target-arch builder → clean `ubuntu:26.04` runtime), removing build-only `python3` from the final image while preserving arch-specific native Maven artifacts (`amd64` / `arm64`).

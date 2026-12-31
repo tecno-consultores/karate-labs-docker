@@ -52,7 +52,7 @@ docker run --rm --restart=no --network none --read-only \
 
 | Tag | Runtime / Base OS | Architectures | Notes |
 | :--- | :--- | :--- | :--- |
-| `latest`, `2.1.4` | Ubuntu `26.04` LTS + OpenJDK `26` + Karate `1.5.2` | `linux/amd64`, `linux/arm64` | Pre-warmed offline Maven cache |
+| `latest`, `2.1.6` | Ubuntu `26.04` LTS + OpenJDK `26` + Karate `1.5.2` | `linux/amd64`, `linux/arm64` | Pre-warmed offline Maven cache |
 
 ---
 
